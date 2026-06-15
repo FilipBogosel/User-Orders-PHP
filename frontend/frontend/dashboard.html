@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+     <nav>
+    <a href="list.html">Items</a>
+    <a href="add.html">Add New</a>
+    <button id="logoutBtn">Logout</button>
+  </nav>
+  <h1>Dashboard</h1>
+  <p id="welcome"></p>
+
+  <script type="module">
+    import { requireAuth, logout } from './js/auth.js';
+
+    const session = await requireAuth();
+    if (session) document.getElementById('welcome').textContent =
+      `Welcome, ${session.username}`;
+    document.getElementById('logoutBtn').onclick = logout;
+  </script>
+</body>
+</html>

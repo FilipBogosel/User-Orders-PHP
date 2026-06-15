@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><link rel="stylesheet" href="css/styles.css">
+  <title>Items</title></head>
+<body>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <button id="logoutBtn">Logout</button>
+  </nav>
+  <h1>Items</h1>
+  <div id="msg"></div>
+  <div id="list"></div>
+  <h2>Order Items</h2>
+  <div id="order-items"></div>
+  <p id="total-price"></p>
+  <button id="confirm-order">Confirm Order</button>
+  <script type="module">
+    import { api } from './js/api.js';
+    import { requireAuth, logout } from './js/auth.js';
+    import { showError, showSuccess } from './js/utils.js';
+
+    await requireAuth();
+    document.getElementById('logoutBtn').onclick = logout;
+
+    let allProducts = [];
+    let displayedProducts = [];
+    let orderItems = JSON.parse(localStorage.getItem('orderItems') || '{}');
+
+    async function load() {
+      allProducts = await api.get('/products.php');
+      if (!allProducts) return;
+      render(allProducts);
+      renderOrderItems();
+    }
+
+    function render(items) {
+      displayedProducts = items;
+      const el = document.getElementById('list');
+      el.innerHTML = items.length
+        ? items.map((item, i) =>
+            `<div class="item">
+               <span>${item.name}, costs ${item.price} $</span>
+               <button onclick="addToOrder(${i})">Add</button>
+             </div>`).join('')
+        : '<p class="muted">No items found.</p>';
+    }
+
+    function renderOrderItems() {
+      const items = Object.values(orderItems);
+      const el = document.getElementById('order-items');
+      el.innerHTML = items.length
+        ? items.map(item =>
+            `<div class="item">
+               <span>${item.name}, costs ${item.price}$, selected ${item.count} time(s)</span>
+             </div>`).join('')
+        : '<p class="muted">No items in order.</p>';
+    }
+
+    function getCategoryFromName(name){
+      return name.split('-')[0];
+    }
+
+    function calculateDiscountedTotalPrice(orderItems){
+      let categories = {};
+      let totalPrice = 0;
+      let orderItemsLength = 0;
+      for(let orderItem of orderItems){
+        categories[getCategoryFromName(orderItem.name)] = (categories[getCategoryFromName(orderItem.name)] || 0) + orderItem.count;
+        totalPrice += orderItem.price * orderItem.count;
+        orderItemsLength += orderItem.count;
+      }
+      if(orderItemsLength >= 3){
+        totalPrice = totalPrice * 0.9;
+      }
+      if(Math.max(...Object.values(categories)) >= 2){
+        totalPrice = totalPrice * 0.95;
+      }
+        return totalPrice;
+    }
+
+    window.filterByCategory = (cat) => {
+      render(cat === 'All' ? allProducts : allProducts.filter(i => i.category === cat));
+    };
+
+    window.addToOrder = async (index) => {
+      const item = displayedProducts[index];
+      const category = getCategoryFromName(item.name)
+      const isRecentCategory = await api.post('/hasRecentCategory.php',{category});
+      if(isRecentCategory?.hasRecentCategory === true){
+        window.alert('You have items in this category in recent orders');
+      }
+      if (orderItems[item.name]) {
+        orderItems[item.name].count++;
+      } else {
+        orderItems[item.name] = { ...item, count: 1 };
+      }
+      localStorage.setItem('orderItems', JSON.stringify(orderItems));
+      renderOrderItems();
+    };
+
+    window.confirmOrder = async () => {
+      const items = Object.values(orderItems);
+      if (!items.length) return showError('msg', 'No items in order.');
+      const totalPrice = calculateDiscountedTotalPrice(items);
+      document.getElementById('total-price').textContent = `Total Price: ${totalPrice.toFixed(2)} $`;
+      const res = await api.post('/confirmOrder.php', { items, totalPrice});
+      if (res?.error) showError('msg', res.error);
+      else {
+        orderItems = {};
+        localStorage.removeItem('orderItems');
+        renderOrderItems();
+        showSuccess('msg', 'Order confirmed!');
+      }
+    };
+
+    document.getElementById('confirm-order').onclick = window.confirmOrder;
+
+    load();
+  </script>
+</body></html>

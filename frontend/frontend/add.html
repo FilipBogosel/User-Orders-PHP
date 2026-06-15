@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+  <nav>
+    <a href="list.html">Back to list</a>
+    <button id="logoutBtn">Logout</button>
+  </nav>
+  <h1>Add Item</h1>
+  <div id="msg"></div>
+
+  <!-- replace fields per exam -->
+  <input id="name"  placeholder="Name">
+  <input id="price" type="number" placeholder="Price">
+  <button onclick="submit()">Save</button>
+
+  <script type="module">
+    import { api } from './js/api.js';
+    import { requireAuth, logout } from './js/auth.js';
+    import { showError } from './js/utils.js';
+
+    await requireAuth();
+    document.getElementById('logoutBtn').onclick = logout;
+
+    window.submit = async () => {
+      const name  = document.getElementById('name').value.trim();
+      const price = Number(document.getElementById('price').value);
+      if (!name || !price) return showError('msg', 'All fields required.');
+
+      const res = await api.post('/items', { name, price });
+      if (res?.success) window.location.href = 'list.html';
+      else showError('msg', res?.error ?? 'Failed.');
+    };
+  </script>
+</body></html>

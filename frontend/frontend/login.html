@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="center-box" >
+        <h1>Login</h1>
+        <div id="msg"></div>
+        <input type="text" id="username" placeholder="Username">
+        <button onclick="doLogin()">Login</button>
+    </div>
+
+    <script type="module">
+        import { api } from './js/api.js';
+        import { showError } from './js/utils.js';
+
+        window.doLogin = async () => {
+        const username = document.getElementById('username').value.trim();
+        if (!username) return showError('msg', 'Username required.');
+
+        const res = await api.post('/login.php', { username});
+            if (res?.success) window.location.href = 'dashboard.html';
+            else showError('msg', res?.error ?? 'Login failed.');
+        };
+    </script>
+</body>
+</html>
